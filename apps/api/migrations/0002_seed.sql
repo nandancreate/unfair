@@ -16,7 +16,7 @@ INSERT OR IGNORE INTO drives (
   '2022–2028 Pass-outs (2027 Batch Eligible)',
   'https://www.tcsion.com/hub/national-qualifier-test/',
   'Paid scorecard (₹599–₹999), valid for 2 years across participating corporates.',
-  25,
+  0,
   0
 ),
 (
@@ -34,7 +34,7 @@ INSERT OR IGNORE INTO drives (
   '2022–2028 Pass-outs (2027 Batch Eligible)',
   'https://www.tcsion.com/hub/national-qualifier-test/',
   'Applications currently open for February 2027 test cycle.',
-  18,
+  0,
   0
 ),
 (
@@ -52,7 +52,7 @@ INSERT OR IGNORE INTO drives (
   '2027 BE/B.Tech, ME/M.Tech, MCA, MSc · 60%+ · 0 backlogs',
   'https://www.infosys.com/careers/',
   'Rolling applications (no fixed closing date published). FY27 fresher hiring target ~20,000.',
-  42,
+  0,
   0
 ),
 (
@@ -70,7 +70,7 @@ INSERT OR IGNORE INTO drives (
   '2027 Graduating Batch (Mumbai, Hyderabad, Chennai)',
   'https://careers.bankofamerica.com/',
   'Rolling off-campus application via official career portal.',
-  14,
+  0,
   0
 ),
 (
@@ -88,7 +88,7 @@ INSERT OR IGNORE INTO drives (
   '2027 Batch (Gurugram, Gandhinagar, Singapore)',
   'https://www.nksecurities.com/',
   'Active rolling listing for 2027 AI research roles.',
-  11,
+  0,
   0
 ),
 (
@@ -106,7 +106,7 @@ INSERT OR IGNORE INTO drives (
   '2027 Batch · Bengaluru',
   'https://www.motorolasolutions.com/en_us/about/careers.html',
   'Active rolling internship listing on official portal.',
-  9,
+  0,
   0
 ),
 (
@@ -124,7 +124,7 @@ INSERT OR IGNORE INTO drives (
   '2027 Batch · Official dates TBA',
   'https://nextstep.tcs.com/',
   'Not yet announced as of Dec 2026. Expected window: Feb–Mar 2027 based on 2026 cycle.',
-  31,
+  0,
   0
 ),
 (
@@ -142,7 +142,7 @@ INSERT OR IGNORE INTO drives (
   '2027 Batch · Next round TBA',
   'https://careers.cognizant.com/',
   'Previous 2027 Superset windows closed Aug 6 & Nov 27, 2026. Wait for next official cycle.',
-  19,
+  0,
   0
 ),
 (
@@ -160,6 +160,6 @@ INSERT OR IGNORE INTO drives (
   '2027 Batch · Currently Campus-Only',
   'https://www.accenture.com/in-en/careers',
   'Direct India off-campus applications are currently closed; 2027 hiring is via college placement cells.',
-  22,
+  0,
   0
 );

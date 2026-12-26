@@ -195,7 +195,7 @@ drivesRouter.post("/", rateLimit("create-drive", 5, ONE_HOUR_MS), async (c) => {
       category, status, ctc, eligibility, link, notes,
       verifications, flags, is_hidden
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0)
     RETURNING id, company, company_normalized, title, date, deadline,
               category, status, ctc, eligibility, link, notes,
               verifications, flags, is_hidden, created_at

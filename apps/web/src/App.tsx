@@ -345,7 +345,6 @@ export function App() {
           existingDrives={drives}
           onClose={() => setIsAddOpen(false)}
           onCreated={(created) => {
-            setPrefFlag("verifiedIds", created.id, true);
             showToast(`Published ${created.company} (${created.date}).`);
           }}
           onOpenExisting={(existing) => setSelectedDriveId(existing.id)}
