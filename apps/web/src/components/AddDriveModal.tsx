@@ -24,7 +24,9 @@ declare global {
           sitekey: string;
           callback: (token: string) => void;
           "expired-callback"?: () => void;
-          size?: "invisible" | "compact" | "normal";
+          "error-callback"?: () => void;
+          size?: "invisible" | "compact" | "normal" | "flexible";
+          theme?: "light" | "dark" | "auto";
         }
       ) => string;
       reset: (widgetId?: string) => void;
@@ -106,9 +108,18 @@ export function AddDriveModal({
       if (cancelled || !turnstileRef.current || !window.turnstile) return;
       widgetId = window.turnstile.render(turnstileRef.current, {
         sitekey: TURNSTILE_SITE_KEY,
-        size: "invisible",
+        size: "normal",
+        theme: document.documentElement.classList.contains("dark")
+          ? "dark"
+          : "light",
         callback: (token) => setTurnstileToken(token),
         "expired-callback": () => setTurnstileToken(""),
+        "error-callback": () => {
+          setTurnstileToken("");
+          setFormError(
+            "Verification widget failed to load. Please refresh or check domain settings."
+          );
+        },
       });
     };
 
@@ -425,7 +436,7 @@ export function AddDriveModal({
             />
           </div>
 
-          {TURNSTILE_SITE_KEY && <div ref={turnstileRef} />}
+          {TURNSTILE_SITE_KEY && <div ref={turnstileRef} className="min-h-[65px]" />}
 
           <div className="flex items-center justify-end gap-2 border-t border-hairline pt-4 dark:border-hairline-dark">
             <button
