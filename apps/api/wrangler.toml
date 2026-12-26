@@ -3,10 +3,10 @@ main = "src/index.ts"
 compatibility_date = "2025-03-01"
 
 [vars]
-CORS_ORIGIN = "http://localhost:5173,http://localhost:5174"
+CORS_ORIGIN = "http://localhost:5173,http://localhost:5174,https://unfair-u5e.pages.dev"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "unfair-2027-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "a8c49d4b-aa4f-4aaf-86f0-4863bb8f2968"
 migrations_dir = "migrations"
