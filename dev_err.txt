@@ -1,0 +1,1 @@
+$ concurrently -n api,web -c cyan,magenta "pnpm --filter @pc2027/api dev" "pnpm --filter @pc2027/web dev"

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 56" fill="none">
+  <g transform="translate(0, 4) scale(0.75)">
+    <rect x="1" y="1" width="62" height="62" rx="14" fill="#111110"/>
+    <path d="M21.73 38.67A16.5 16.5 0 0 1 45.07 15.33Z" fill="#D94326"/>
+    <path d="M42.27 25.33A16.5 16.5 0 0 1 18.93 48.67Z" fill="#F7F6F2"/>
+  </g>
+  <text x="62" y="38" fill="#111110" font-family="DM Sans, system-ui, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.03em">UNFAIR</text>
+  <rect x="179" y="17" width="32" height="16" rx="4" fill="#D94326"/>
+  <text x="195" y="29" text-anchor="middle" fill="#F7F6F2" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">27</text>
+</svg>

@@ -1,0 +1,2 @@
+# Copy to apps/api/.dev.vars to test Turnstile locally with Wrangler
+TURNSTILE_SECRET_KEY=

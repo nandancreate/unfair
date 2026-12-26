@@ -1,0 +1,46 @@
+[api] $ wrangler dev --port 8787
+[web] $ vite --port 5173
+[web] Port 5173 is in use, trying another one...
+[web] 
+[web]   [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m700[22m[2m[0m ms[22m
+[web] 
+[web]   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5174[22m/[39m
+[web] [2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[api] 
+[api]  ⛅️ wrangler 4.177.0
+[api] ────────────────────
+[api] [33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mUSE `cf`, THE CLOUDFLARE CLI[0m
+[api] 
+[api]   `cf` 1.0 is now Cloudflare's recommended default CLI.
+[api]   Use it alongside Wrangler for account and platform resource tasks, and find commands in plain language.
+[api]   For Workers, `cf` offers typed configuration and reusable builds.
+[api]   
+[api]   Global install (`npm install -g cf@latest`) or read-only migration preview (`npx cf migrate --dry-run`).
+[api]   Each option requires explicit user approval before running or installing `cf` or changing the project.
+[api]   Read the docs at [4mhttps://developers.cloudflare.com/cf/[0m
+[api]   Set WRANGLER_HIDE_BANNER=true to hide the Wrangler banner.
+[api] 
+[api] 
+[api] Your Worker has access to the following bindings:
+[api] Binding                                        Resource                  Mode
+[api] env.DB (placement-calendar-db)                 D1 Database               local
+[api] env.CORS_ORIGIN ("http://localhost:5173")      Environment Variable      local
+[api] 
+[api] ⎔ Starting local server...
+[api] Wrangler detected this dev session is running in an AI agent.
+[api] The Local Explorer API is available at http://127.0.0.1:8787/cdn-cgi/local/explorer/api
+[api] Useful routes:
+[api]   GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/workers - local Workers and bindings
+[api]   POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=<name> - invoke a Worker's scheduled handler; cron is required (see the OpenAPI schema for the full request)
+[api]   GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/storage/kv/namespaces - KV namespaces
+[api]   GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/d1/database - D1 databases
+[api]   GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/r2/buckets - R2 buckets
+[api]   GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/workers/durable_objects/namespaces - Durable Object namespaces
+[api]   GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/workflows - Workflows
+[api]   POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/observability/query - run a read-only SQL query (SELECT/WITH only) over captured request traces and console logs. Tables: spans, logs (read attributes via json(attributes)). Example:
+[api]     curl -X POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/observability/query -H 'Content-Type: application/json' -d '{"sql":"SELECT service, name, outcome, duration_ms FROM spans WHERE parent_id IS NULL LIMIT 20"}'
+[api]   POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/observability/clear - clear all captured traces and logs
+[api] If the routes above don't cover what you need, fetch the full OpenAPI schema (large - use only as a last resort):
+[api]   GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api - OpenAPI schema
+[api] [wrangler:info] Ready on http://127.0.0.1:8787
+[api] [wrangler:warn] The Workers runtime crashed unexpectedly and is being restarted (crash #1). Any additional runtime output above may indicate the cause.

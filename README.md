@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UNFAIR — 2027 Placement Index
 
-## Getting Started
+A minimalist, **zero-login**, crowd-sourced placement timetable for the **2027 graduating batch**, built for $0/month free-tier scalability on Cloudflare Pages + Cloudflare Workers (Hono) + Cloudflare D1.
 
-First, run the development server:
+## Architecture
+
+- `packages/shared` (`@pc2027/shared`): Shared Zod validation schemas, TypeScript types, and RFC 5545 `.ics` calendar generator.
+- `apps/api` (`@pc2027/api`): Hono API on Cloudflare Workers backed by Cloudflare D1 (`migrations/0001_init.sql`, `migrations/0002_seed.sql`), Cloudflare Turnstile verification, IP-hashed rate limiting, and `Cache-Control: public, s-maxage=60, stale-while-revalidate=300` edge caching.
+- `apps/web` (`@pc2027/web`): React 19 + TypeScript + Vite + Tailwind CSS v4 (Hairline & Ink tokens) + GSAP micro-interactions + TanStack Query optimistic mutations + `localStorage` shortlist (`unfair2027_prefs`).
+
+## Local Development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# 1. Install dependencies
+pnpm install
+
+# 2. Create & migrate local Cloudflare D1 database
+pnpm db:migrate:local
+
+# 3. Start API (http://localhost:8787) and Web (http://localhost:5173)
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Production Deployment (Cloudflare Free Tier)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# 1. Create production D1 database & set database_id in apps/api/wrangler.toml
+cd apps/api
+npx wrangler d1 create unfair-2027-db
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# 2. Apply migrations & seed data to production D1
+npx wrangler d1 migrations apply unfair-2027-db --remote
 
-## Learn More
+# 3. Configure secrets
+npx wrangler secret put TURNSTILE_SECRET_KEY
 
-To learn more about Next.js, take a look at the following resources:
+# 4. Deploy Hono API to Cloudflare Workers
+npx wrangler deploy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# 5. Build & deploy frontend to Cloudflare Pages
+cd ../web
+pnpm build
+npx wrangler pages deploy dist
+```

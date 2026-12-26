@@ -1,0 +1,6 @@
+$ vite --port 5173
+[ELIFECYCLE] Command failed with exit code -1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in C:\Users\nanda\Downloads\placement-calender\apps\web
+
