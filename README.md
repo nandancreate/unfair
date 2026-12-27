@@ -3,6 +3,8 @@
 **Live Site:** https://unfair-u5e.pages.dev  
 **API Endpoint:** https://unfair-2027-api.pc2027-api.workers.dev
 
+![UNFAIR — 2027 Placement Index](docs/preview.png)
+
 A minimalist, **zero-login**, crowd-sourced placement timetable for the **2027 graduating batch**, built for $0/month free-tier scalability on Cloudflare Pages + Cloudflare Workers (Hono) + Cloudflare D1.
 
 ## Architecture
