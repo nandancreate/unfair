@@ -51,11 +51,7 @@ export async function verifyTurnstileToken(
     }
 
     if (payload.action !== "create_drive") {
-      console.warn(
-        `[turnstile] Unexpected action "${payload.action ?? ""}" (expected "create_drive")`
-      );
-      // Step 2: Uncomment once apps/web (action: "create_drive") is live and cached clients have refreshed.
-      // return { ok: false, error: "Cloudflare Turnstile verification failed." };
+      return { ok: false, error: "Cloudflare Turnstile verification failed." };
     }
 
     return { ok: true };
