@@ -6,6 +6,7 @@ interface Bucket {
   resetAt: number;
 }
 
+// shortcut: isolate-local rate-limit map; resets on Worker cold start and does not share across PoPs.
 const buckets = new Map<string, Bucket>();
 
 export function extractClientIp(request: Request): string {
@@ -19,7 +20,7 @@ export function extractClientIp(request: Request): string {
   return "127.0.0.1";
 }
 
-async function hashIpKey(scope: string, ip: string): Promise<string> {
+export async function hashIpKey(scope: string, ip: string): Promise<string> {
   const data = new TextEncoder().encode(`${scope}:${ip}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest).slice(0, 12))

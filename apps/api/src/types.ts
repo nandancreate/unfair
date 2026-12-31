@@ -3,6 +3,8 @@ import type { DriveCategory, DriveStatus } from "@pc2027/shared";
 export interface Env {
   DB: D1Database;
   TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_EXPECTED_HOSTNAME?: string;
+  ALLOW_DEV_TURNSTILE_BYPASS?: string;
   ADMIN_API_KEY?: string;
   CORS_ORIGIN?: string;
 }

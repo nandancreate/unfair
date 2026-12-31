@@ -20,7 +20,7 @@ function sortDrives(list: Drive[]): Drive[] {
 }
 
 async function fetchDrives(): Promise<Drive[]> {
-  const res = await fetch(`${API_BASE}/api/drives`);
+  const res = await fetch(`${API_BASE}/api/drives?limit=200`);
   if (!res.ok) {
     throw new Error("Failed to load 2027 placement drives.");
   }
@@ -75,8 +75,10 @@ interface ReactionResponse {
   hidden?: boolean;
 }
 
-export function useVerifyDriveMutation() {
+function useDriveReactionMutation(kind: "verify" | "flag") {
   const queryClient = useQueryClient();
+  const field = kind === "verify" ? "verifications" : "flags";
+  const label = kind === "verify" ? "verification" : "flag";
 
   return useMutation({
     mutationFn: async ({
@@ -84,7 +86,7 @@ export function useVerifyDriveMutation() {
       delta,
     }: ReactionVariables): Promise<ReactionResponse> => {
       const res = await fetch(
-        `${API_BASE}/api/drives/${encodeURIComponent(id)}/verify`,
+        `${API_BASE}/api/drives/${encodeURIComponent(id)}/${kind}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -95,7 +97,7 @@ export function useVerifyDriveMutation() {
         error?: string;
       };
       if (!res.ok || !json.drive) {
-        throw new Error(json.error || "Failed to update verification.");
+        throw new Error(json.error || `Failed to update ${label}.`);
       }
       return { drive: json.drive, hidden: json.hidden };
     },
@@ -105,9 +107,7 @@ export function useVerifyDriveMutation() {
       queryClient.setQueryData<Drive[]>(DRIVES_QUERY_KEY, (old) =>
         sortDrives(
           (old ?? []).map((d) =>
-            d.id === id
-              ? { ...d, verifications: Math.max(0, d.verifications + delta) }
-              : d
+            d.id === id ? { ...d, [field]: Math.max(0, d[field] + delta) } : d
           )
         )
       );
@@ -132,57 +132,10 @@ export function useVerifyDriveMutation() {
   });
 }
 
-export function useFlagDriveMutation() {
-  const queryClient = useQueryClient();
+export function useVerifyDriveMutation() {
+  return useDriveReactionMutation("verify");
+}
 
-  return useMutation({
-    mutationFn: async ({
-      id,
-      delta,
-    }: ReactionVariables): Promise<ReactionResponse> => {
-      const res = await fetch(
-        `${API_BASE}/api/drives/${encodeURIComponent(id)}/flag`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ delta }),
-        }
-      );
-      const json = (await res.json()) as Partial<ReactionResponse> & {
-        error?: string;
-      };
-      if (!res.ok || !json.drive) {
-        throw new Error(json.error || "Failed to update flag.");
-      }
-      return { drive: json.drive, hidden: json.hidden };
-    },
-    onMutate: async ({ id, delta }) => {
-      await queryClient.cancelQueries({ queryKey: DRIVES_QUERY_KEY });
-      const previous = queryClient.getQueryData<Drive[]>(DRIVES_QUERY_KEY);
-      queryClient.setQueryData<Drive[]>(DRIVES_QUERY_KEY, (old) =>
-        sortDrives(
-          (old ?? []).map((d) =>
-            d.id === id ? { ...d, flags: Math.max(0, d.flags + delta) } : d
-          )
-        )
-      );
-      return { previous };
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(DRIVES_QUERY_KEY, context.previous);
-      }
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData<Drive[]>(DRIVES_QUERY_KEY, (old) => {
-        const list = old ?? [];
-        if (data.hidden) {
-          return list.filter((d) => d.id !== data.drive.id);
-        }
-        return sortDrives(
-          list.map((d) => (d.id === data.drive.id ? data.drive : d))
-        );
-      });
-    },
-  });
+export function useFlagDriveMutation() {
+  return useDriveReactionMutation("flag");
 }

@@ -22,6 +22,7 @@ declare global {
         container: HTMLElement,
         options: {
           sitekey: string;
+          action?: string;
           callback: (token: string) => void;
           "expired-callback"?: () => void;
           "error-callback"?: () => void;
@@ -108,6 +109,7 @@ export function AddDriveModal({
       if (cancelled || !turnstileRef.current || !window.turnstile) return;
       widgetId = window.turnstile.render(turnstileRef.current, {
         sitekey: TURNSTILE_SITE_KEY,
+        action: "create_drive",
         size: "normal",
         theme: document.documentElement.classList.contains("dark")
           ? "dark"

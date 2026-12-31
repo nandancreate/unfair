@@ -6,6 +6,7 @@
     "dev": "concurrently -n api,web -c cyan,magenta \"pnpm --filter @pc2027/api dev\" \"pnpm --filter @pc2027/web dev\"",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
+    "test": "node --test packages/shared/test/*.test.mjs",
     "db:migrate:local": "pnpm --filter @pc2027/api db:migrate:local",
     "db:migrate:remote": "pnpm --filter @pc2027/api db:migrate:remote"
   },

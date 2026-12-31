@@ -1,2 +1,4 @@
 # Copy to apps/api/.dev.vars to test Turnstile locally with Wrangler
 TURNSTILE_SECRET_KEY=
+# Set to "true" only for local dev when TURNSTILE_SECRET_KEY is not configured
+ALLOW_DEV_TURNSTILE_BYPASS=true

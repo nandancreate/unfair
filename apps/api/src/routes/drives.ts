@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import {
   CATEGORIES,
   CreateDriveSchema,
@@ -7,7 +7,7 @@ import {
   normalizeCompanyName,
   type Drive,
 } from "@pc2027/shared";
-import { rateLimit, extractClientIp } from "../middleware/rateLimit";
+import { rateLimit, extractClientIp, hashIpKey } from "../middleware/rateLimit";
 import { adminAuth } from "../middleware/adminAuth";
 import { verifyTurnstileToken } from "../middleware/turnstile";
 import type { D1DriveRow, Env } from "../types";
@@ -61,9 +61,10 @@ export const drivesRouter = new Hono<{ Bindings: Env }>();
 
 drivesRouter.get("/", async (c) => {
   const url = new URL(c.req.url);
+  const isDefaultQuery = url.search === "";
   const edgeCache = getEdgeCache();
 
-  if (edgeCache) {
+  if (edgeCache && isDefaultQuery) {
     const cached = await edgeCache.match(c.req.raw);
     if (cached) return cached;
   }
@@ -72,12 +73,12 @@ drivesRouter.get("/", async (c) => {
   const categoryParam = url.searchParams.get("category");
   const statusParam = url.searchParams.get("status");
   const queryParam = url.searchParams.get("q")?.trim();
-  const limitRaw = Number(url.searchParams.get("limit") ?? "100");
+  const limitRaw = Number(url.searchParams.get("limit") ?? "200");
   const offsetRaw = Number(url.searchParams.get("offset") ?? "0");
 
   const limit = Number.isFinite(limitRaw)
     ? Math.min(200, Math.max(1, Math.trunc(limitRaw)))
-    : 100;
+    : 200;
   const offset = Number.isFinite(offsetRaw)
     ? Math.max(0, Math.trunc(offsetRaw))
     : 0;
@@ -138,14 +139,14 @@ drivesRouter.get("/", async (c) => {
   const drives = (result.results ?? []).map(mapRowToDrive);
 
   const response = c.json(
-    { drives },
+    { drives, hasMore: drives.length === limit },
     200,
     {
       "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
     }
   );
 
-  if (edgeCache) {
+  if (edgeCache && isDefaultQuery) {
     c.executionCtx.waitUntil(edgeCache.put(c.req.raw, response.clone()));
   }
 
@@ -176,7 +177,9 @@ drivesRouter.post("/", rateLimit("create-drive", 5, ONE_HOUR_MS), async (c) => {
   const turnstile = await verifyTurnstileToken(
     turnstileToken,
     c.env.TURNSTILE_SECRET_KEY,
-    ip
+    ip,
+    c.env.ALLOW_DEV_TURNSTILE_BYPASS,
+    c.env.TURNSTILE_EXPECTED_HOSTNAME
   );
   if (!turnstile.ok) {
     return c.json({ error: turnstile.error }, 403);
@@ -226,29 +229,77 @@ drivesRouter.post("/", rateLimit("create-drive", 5, ONE_HOUR_MS), async (c) => {
   return c.json({ drive: mapRowToDrive(inserted) }, 201);
 });
 
-drivesRouter.post(
-  "/:id/verify",
-  rateLimit("verify-drive", 30, ONE_HOUR_MS),
-  async (c) => {
-    const id = c.req.param("id") ?? "";
-    if (!DRIVE_ID_PATTERN.test(id)) {
-      return c.json({ error: "Invalid drive ID." }, 400);
-    }
+async function handleReaction(
+  c: Context<{ Bindings: Env }>,
+  kind: "verify" | "flag"
+) {
+  const id = c.req.param("id") ?? "";
+  if (!DRIVE_ID_PATTERN.test(id)) {
+    return c.json({ error: "Invalid drive ID." }, 400);
+  }
 
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      return c.json({ error: "Invalid JSON payload." }, 400);
-    }
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid JSON payload." }, 400);
+  }
 
-    const parsed = ReactionDeltaSchema.safeParse(body);
-    if (!parsed.success) {
-      return c.json({ error: "Delta must be 1 or -1." }, 400);
-    }
+  const parsed = ReactionDeltaSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "Delta must be 1 or -1." }, 400);
+  }
 
-    const updated = await c.env.DB.prepare(
-      `
+  const existing = await c.env.DB.prepare(
+    `
+    SELECT id, company, company_normalized, title, date, deadline,
+           category, status, ctc, eligibility, link, notes,
+           verifications, flags, is_hidden, created_at
+    FROM drives
+    WHERE id = ?1
+    `
+  )
+    .bind(id)
+    .first<D1DriveRow>();
+
+  if (!existing) {
+    return c.json({ error: "Drive not found." }, 404);
+  }
+
+  const isAutoHidden =
+    existing.is_hidden === 1 &&
+    existing.flags >= 5 &&
+    existing.flags > existing.verifications;
+  if (existing.is_hidden === 1 && !isAutoHidden) {
+    return c.json({ error: "Drive not found." }, 404);
+  }
+
+  const ipHash = await hashIpKey("reaction", extractClientIp(c.req.raw));
+  const delta = parsed.data.delta;
+
+  const reactionResult =
+    delta === 1
+      ? await c.env.DB.prepare(
+          `INSERT OR IGNORE INTO drive_reactions (drive_id, ip_hash, kind) VALUES (?1, ?2, ?3)`
+        )
+          .bind(id, ipHash, kind)
+          .run()
+      : await c.env.DB.prepare(
+          `DELETE FROM drive_reactions WHERE drive_id = ?1 AND ip_hash = ?2 AND kind = ?3`
+        )
+          .bind(id, ipHash, kind)
+          .run();
+
+  if ((reactionResult.meta?.changes ?? 0) === 0) {
+    return c.json({
+      drive: mapRowToDrive(existing),
+      hidden: existing.is_hidden === 1,
+    });
+  }
+
+  const updateSql =
+    kind === "verify"
+      ? `
       UPDATE drives
       SET
         verifications = MAX(0, verifications + ?1),
@@ -256,30 +307,53 @@ drivesRouter.post(
           WHEN flags >= 5 AND flags > MAX(0, verifications + ?1) THEN 1
           ELSE 0
         END
-      WHERE id = ?2
+      WHERE id = ?2 AND (is_hidden = 0 OR (flags >= 5 AND flags > verifications))
       RETURNING id, company, company_normalized, title, date, deadline,
                 category, status, ctc, eligibility, link, notes,
                 verifications, flags, is_hidden, created_at
       `
-    )
-      .bind(parsed.data.delta, id)
-      .first<D1DriveRow>();
+      : `
+      UPDATE drives
+      SET
+        flags = MAX(0, flags + ?1),
+        is_hidden = CASE
+          WHEN MAX(0, flags + ?1) >= 5 AND MAX(0, flags + ?1) > verifications THEN 1
+          ELSE 0
+        END
+      WHERE id = ?2 AND (is_hidden = 0 OR (flags >= 5 AND flags > verifications))
+      RETURNING id, company, company_normalized, title, date, deadline,
+                category, status, ctc, eligibility, link, notes,
+                verifications, flags, is_hidden, created_at
+      `;
 
-    if (!updated) {
-      return c.json({ error: "Drive not found." }, 404);
-    }
+  const updated = await c.env.DB.prepare(updateSql)
+    .bind(delta, id)
+    .first<D1DriveRow>();
 
-    const listUrl = new URL("/api/drives", c.req.url).toString();
-    await purgeDefaultDrivesCache(listUrl);
-
-    return c.json({
-      drive: mapRowToDrive(updated),
-      hidden: updated.is_hidden === 1,
-    });
+  if (!updated) {
+    return c.json({ error: "Drive not found." }, 404);
   }
+
+  const listUrl = new URL("/api/drives", c.req.url).toString();
+  await purgeDefaultDrivesCache(listUrl);
+
+  return c.json({
+    drive: mapRowToDrive(updated),
+    hidden: updated.is_hidden === 1,
+  });
+}
+
+drivesRouter.post(
+  "/:id/verify",
+  rateLimit("verify-drive", 30, ONE_HOUR_MS),
+  (c) => handleReaction(c, "verify")
 );
 
-drivesRouter.delete("/:id", adminAuth, async (c) => {
+drivesRouter.delete(
+  "/:id",
+  rateLimit("admin-delete", 10, ONE_HOUR_MS),
+  adminAuth,
+  async (c) => {
   const id = c.req.param("id") ?? "";
   if (!DRIVE_ID_PATTERN.test(id)) {
     return c.json({ error: "Invalid drive ID." }, 400);
@@ -309,79 +383,5 @@ drivesRouter.delete("/:id", adminAuth, async (c) => {
 drivesRouter.post(
   "/:id/flag",
   rateLimit("flag-drive", 15, ONE_HOUR_MS),
-  async (c) => {
-    const id = c.req.param("id") ?? "";
-    if (!DRIVE_ID_PATTERN.test(id)) {
-      return c.json({ error: "Invalid drive ID." }, 400);
-    }
-
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      return c.json({ error: "Invalid JSON payload." }, 400);
-    }
-
-    const parsed = ReactionDeltaSchema.safeParse(body);
-    if (!parsed.success) {
-      return c.json({ error: "Delta must be 1 or -1." }, 400);
-    }
-
-    const updated = await c.env.DB.prepare(
-      `
-      UPDATE drives
-      SET
-        flags = MAX(0, flags + ?1),
-        is_hidden = CASE
-          WHEN MAX(0, flags + ?1) >= 5 AND MAX(0, flags + ?1) > verifications THEN 1
-          ELSE 0
-        END
-      WHERE id = ?2
-      RETURNING id, company, company_normalized, title, date, deadline,
-                category, status, ctc, eligibility, link, notes,
-                verifications, flags, is_hidden, created_at
-      `
-    )
-      .bind(parsed.data.delta, id)
-      .first<D1DriveRow>();
-
-    if (!updated) {
-      return c.json({ error: "Drive not found." }, 404);
-    }
-
-    const listUrl = new URL("/api/drives", c.req.url).toString();
-    await purgeDefaultDrivesCache(listUrl);
-
-    return c.json({
-      drive: mapRowToDrive(updated),
-      hidden: updated.is_hidden === 1,
-    });
-  }
+  (c) => handleReaction(c, "flag")
 );
-
-drivesRouter.delete("/:id", adminAuth, async (c) => {
-  const id = c.req.param("id") ?? "";
-  if (!DRIVE_ID_PATTERN.test(id)) {
-    return c.json({ error: "Invalid drive ID." }, 400);
-  }
-
-  const hidden = await c.env.DB.prepare(
-    `
-    UPDATE drives
-    SET is_hidden = 1
-    WHERE id = ?1
-    RETURNING id
-    `
-  )
-    .bind(id)
-    .first<{ id: string }>();
-
-  if (!hidden) {
-    return c.json({ error: "Drive not found." }, 404);
-  }
-
-  const listUrl = new URL("/api/drives", c.req.url).toString();
-  await purgeDefaultDrivesCache(listUrl);
-
-  return c.json({ ok: true, id: hidden.id, hidden: true });
-});
